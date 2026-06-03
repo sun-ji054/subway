@@ -219,11 +219,12 @@
 
   input[type=range] {
     -webkit-appearance: none;
-    appearance: none;
+    appearance: none; width: 100%; height: 3px;
     border-radius: 2px; background: var(--border); outline: none; cursor: pointer;
   }
   input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    -webkit-appearance: none;
+    appearance: none; width: 14px; height: 14px; border-radius: 50%;
     transition: box-shadow 0.15s;
   }
   .slider-a input[type=range]::-webkit-slider-thumb { background: var(--accent-a); box-shadow: 0 0 0 3px var(--accent-a-light); }
@@ -715,8 +716,11 @@ function runSim() {
     const lamEff2=wbk===Infinity?null:Math.min(lam,v.bKiosks*muK_chart*0.999);
     const wbs=lamEff2===null?Infinity:mmcWait(lamEff2,1/v.bMake,v.bServers);
     labels1.push(r+'명');
-    dA.push(wa===Infinity?null:Math.round(wa*10)/10);
-    dB.push((wbk===Infinity||wbs===Infinity)?null:Math.round((wbk+wbs)*10)/10);
+    const MAX_WAIT = 60;
+    const valA = wa===Infinity?null:Math.min(Math.round(wa*10)/10, MAX_WAIT);
+    const valB = (wbk===Infinity||wbs===Infinity)?null:Math.min(Math.round((wbk+wbs)*10)/10, MAX_WAIT);
+    dA.push(valA);
+    dB.push(valB);
   }
 
   const baseOpts={
@@ -740,9 +744,17 @@ function runSim() {
       {label:'모델 A',data:dA,borderColor:'#1a6ef5',backgroundColor:'rgba(26,110,245,0.06)',tension:0.4,pointRadius:2,borderWidth:2},
       {label:'모델 B',data:dB,borderColor:'#00a878',backgroundColor:'rgba(0,168,120,0.06)',tension:0.4,pointRadius:2,borderWidth:2,borderDash:[5,3]}
     ]},
-    options:{...baseOpts,scales:{...baseOpts.scales,
+    options:{...baseOpts,scales:{
       x:{...baseOpts.scales.x,title:{display:true,text:'시간당 고객 수',color:'#9ca3af',font:{family:'DM Mono',size:10}}},
-      y:{...baseOpts.scales.y,title:{display:true,text:'대기시간 (분)',color:'#9ca3af',font:{family:'DM Mono',size:10}}}
+      y:{...baseOpts.scales.y,
+        type:'logarithmic',
+        min:0.01,
+        max:60,
+        title:{display:true,text:'대기시간 (분, 로그)',color:'#9ca3af',font:{family:'DM Mono',size:10}},
+        ticks:{color:'#9ca3af',font:{family:'DM Mono',size:10},
+          callback: v => v>=1?v+'분':v<0.1?null:v+'분'
+        }
+      }
     }}
   });
 
